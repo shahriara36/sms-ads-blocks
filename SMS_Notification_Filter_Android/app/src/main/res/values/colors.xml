@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App icon -->
+    <color name="ic_launcher_background">#171923</color>
+
+    <!-- Brand palette -->
+    <color name="primary">#4F46E5</color>
+    <color name="primary_dark">#4338CA</color>
+    <color name="primary_soft">#EEF2FF</color>
+    <color name="primary_border">#C7D2FE</color>
+    <color name="accent">#7C3AED</color>
+
+    <!-- Header -->
+    <color name="header_start">#4338CA</color>
+    <color name="header_end">#7C3AED</color>
+
+    <!-- Surfaces -->
+    <color name="screen_bg">#F5F7FB</color>
+    <color name="screen_bg_end">#EEF2F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_muted">#F8FAFD</color>
+
+    <!-- Text -->
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#4B5563</color>
+    <color name="text_muted">#6B7280</color>
+
+    <!-- Lines -->
+    <color name="border">#E5E7EB</color>
+    <color name="border_strong">#D9E0EC</color>
+
+    <!-- Feedback -->
+    <color name="success_bg">#ECFDF5</color>
+    <color name="success_border">#A7F3D0</color>
+    <color name="success_text">#047857</color>
+    <color name="warning_bg">#FFFBEB</color>
+    <color name="warning_border">#FDE68A</color>
+    <color name="warning_text">#B45309</color>
+    <color name="danger_bg">#FEF2F2</color>
+    <color name="danger_border">#FECACA</color>
+    <color name="danger_text">#B91C1C</color>
+
+    <!-- Translucent overlays -->
+    <color name="white">#FFFFFF</color>
+    <color name="white_15">#26FFFFFF</color>
+    <color name="white_10">#1AFFFFFF</color>
+    <color name="white_70">#B3FFFFFF</color>
+</resources>

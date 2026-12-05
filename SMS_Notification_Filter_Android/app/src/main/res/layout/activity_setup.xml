@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_screen"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_header"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="22dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/setupStepBadge"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="مرحله ۱ از ۴"
+                android:textColor="@color/white_70"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/skipSetupButton"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:minWidth="0dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="رفتن به صفحه اصلی"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/setupHeaderTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:text="راه‌اندازی گام‌به‌گام"
+            android:textColor="@color/white"
+            android:textSize="23sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/setupHeaderSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="تنظیم دقیق برنامه برای فیلتر تبلیغات بدون اعلان تکراری"
+            android:textColor="@color/white_70"
+            android:textSize="13sp" />
+
+        <!-- 4-step progress pills -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/stepDot1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_dot_active" />
+
+            <View
+                android:id="@+id/stepDot2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_dot_inactive" />
+
+            <View
+                android:id="@+id/stepDot3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_dot_inactive" />
+
+            <View
+                android:id="@+id/stepDot4"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_step_dot_inactive" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Scrollable Step Content -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <!-- STEP 1: SMS Permission + Allow Restricted Settings -->
+            <LinearLayout
+                android:id="@+id/stepContainer1"
+                style="@style/SmsFilterCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/SmsFilterSectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="۱. دسترسی پیامک و تنظیمات محدودشده" />
+
+                <TextView
+                    style="@style/SmsFilterBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="برای بررسی پیامک‌های ورودی، نمایش نام و عکس مخاطب و نمایش گزارش تحویل پیامک‌ها، ابتدا دسترسی پیامک و مخاطبین را فعال کنید." />
+
+                <TextView
+                    android:id="@+id/step1StatusText"
+                    style="@style/SmsFilterStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_status"
+                    android:padding="14dp" />
+
+                <Button
+                    android:id="@+id/step1GrantButton"
+                    style="@style/SmsFilterButtonPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="اعطای مجوز پیامک و مخاطبین" />
+
+                <!-- Restricted Settings Guide Box -->
+                <LinearLayout
+                    android:id="@+id/restrictedSettingsBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_warning"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="راهنمای تنظیمات محدودشده"
+                            android:src="@drawable/ic_warning" />
+
+                        <TextView
+                            style="@style/SmsFilterWarningText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="راهنمای Allow Restricted Settings (اندروید ۱۳ و بالاتر)"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/SmsFilterWarningText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="4dp"
+                        android:text="در نسخه‌های جدید اندروید، برای برنامه‌های نصب‌شده خارج از گوگل‌پلی ممکن است مجوز SMS قفل یا خاکستری باشد:\n\n۱. ابتدا یک‌بار دکمه «اعطای مجوز پیامک» بالا را بزنید.\n۲. اگر مجوز فعال نشد، دکمه «باز کردن تنظیمات برنامه» زیر را بزنید.\n۳. در صفحه بازشده، روی منوی سه‌نقطه (⋮) بالای صفحه بزنید و «Allow restricted settings» (اجازه دادن به تنظیمات محدودشده) را انتخاب کنید.\n۴. سپس در بخش Permissions → SMS گزینه Allow را بزنید و به برنامه برگردید." />
+
+                    <Button
+                        android:id="@+id/step1AppInfoButton"
+                        style="@style/SmsFilterButtonSecondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="باز کردن تنظیمات برنامه (Allow restricted settings)" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- STEP 2: Enable THIS App's Notifications (Popup & Vibration) -->
+            <LinearLayout
+                android:id="@+id/stepContainer2"
+                style="@style/SmsFilterCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/SmsFilterSectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="۲. فعال‌سازی اعلان، پاپ‌آپ و ویبره این برنامه" />
+
+                <TextView
+                    style="@style/SmsFilterBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="این برنامه جایگزین اعلان پیامک‌های مهم شما می‌شود و پیامک‌های غیرتبلیغاتی را با نام مخاطب، پاپ‌آپ روی صفحه و ویبره نمایش می‌دهد." />
+
+                <TextView
+                    android:id="@+id/step2StatusText"
+                    style="@style/SmsFilterStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_status"
+                    android:padding="14dp" />
+
+                <Button
+                    android:id="@+id/step2EnableNotifButton"
+                    style="@style/SmsFilterButtonPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="فعال‌سازی اعلان این برنامه" />
+
+                <Button
+                    android:id="@+id/step2ChannelSettingsButton"
+                    style="@style/SmsFilterButtonSecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="بررسی تنظیمات پاپ‌آپ، صدا و ویبره" />
+
+                <Button
+                    android:id="@+id/step2TestPopupButton"
+                    style="@style/SmsFilterButtonGhost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="ارسال اعلان آزمایشی (تست پاپ‌آپ و ویبره)" />
+            </LinearLayout>
+
+            <!-- STEP 3: Disable Default SMS App Notifications -->
+            <LinearLayout
+                android:id="@+id/stepContainer3"
+                style="@style/SmsFilterCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/SmsFilterSectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="۳. غیرفعال کردن اعلان برنامه پیامک گوشی" />
+
+                <TextView
+                    style="@style/SmsFilterBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="حالا باید اعلان‌های برنامه پیامک اصلی گوشی (مانند Google Messages یا Samsung Messages) را خاموش کنید. تمام پیامک‌ها همچنان در همان برنامه ذخیره می‌شوند." />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_warning"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="هشدار"
+                        android:src="@drawable/ic_warning" />
+
+                    <TextView
+                        style="@style/SmsFilterWarningText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="درصورتی که اعلان‌های برنامه پیامک قبلی را به‌صورت کامل غیرفعال نکنید، برای هر پیامک دو بار اعلان دریافت می‌کنید و پیامک‌های تبلیغاتی هم همچنان اعلان دارند." />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/step3DefaultSmsSettingsButton"
+                    style="@style/SmsFilterButtonPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="باز کردن تنظیمات اعلان برنامه SMS فعلی" />
+
+                <TextView
+                    style="@style/SmsFilterSectionSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="3dp"
+                    android:text="پس از خاموش کردن اعلان برنامه پیامک اصلی، با دکمه برگشت گوشی به این صفحه برگردید و «مرحله بعد» را بزنید." />
+            </LinearLayout>
+
+            <!-- STEP 4: Delivery Reports & Finish -->
+            <LinearLayout
+                android:id="@+id/stepContainer4"
+                style="@style/SmsFilterCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/SmsFilterSectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="۴. گزارش تحویل پیامک‌ها (Delivery Report)" />
+
+                <TextView
+                    style="@style/SmsFilterBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="با خاموش شدن اعلان برنامه پیامک گوشی، اعلان گزارش تحویل پیامک‌های ارسالی هم خاموش می‌شود. این برنامه می‌تواند وضعیت تحویل پیامک‌های شما را به‌صورت جداگانه با اعلان نمایش دهد." />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_status"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/SmsFilterSectionTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="اعلان گزارش تحویل پیامک"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            style="@style/SmsFilterSectionSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="نمایش اعلان هنگام رسیدن پیامک ارسالی به مخاطب" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/step4DeliverySwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/SmsFilterWarningText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_warning"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="12dp"
+                    android:text="نکته: مطمئن شوید گزینه «گزارش تحویل / Delivery reports» درون تنظیمات خود برنامه پیامک گوشی روشن باشد تا اپراتور وضعیت تحویل را به گوشی ارسال کند." />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Step Navigation -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/surface"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <Button
+            android:id="@+id/prevStepButton"
+            style="@style/SmsFilterButtonGhost"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:minWidth="104dp"
+            android:text="مرحله قبل" />
+
+        <Button
+            android:id="@+id/nextStepButton"
+            style="@style/SmsFilterButtonPrimary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="مرحله بعد" />
+    </LinearLayout>
+</LinearLayout>
