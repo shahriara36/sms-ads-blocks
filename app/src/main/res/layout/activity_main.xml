@@ -156,6 +156,14 @@
                     android:layout_marginTop="10dp"
                     android:text="باز کردن تنظیمات برنامه"
                     android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/batteryHelpButton"
+                    style="@style/SmsFilterButtonGhost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="تنظیمات باتری و پس‌زمینه" />
             </LinearLayout>
 
             <!-- 2. Notification settings -->
@@ -294,6 +302,43 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="فیلتر فعال"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            style="@style/SmsFilterSectionSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="برای دیدن همه پیام‌ها موقتاً خاموش کنید" />
+                    </LinearLayout>
+
+                    <Switch
+                        android:id="@+id/filterEnabledSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
@@ -334,6 +379,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:orientation="vertical" />
+
+                <Button
+                    android:id="@+id/toggleDefaultsButton"
+                    style="@style/SmsFilterButtonGhost"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="نمایش همه حالت‌های پیش‌فرض"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- 4. Quick test -->
