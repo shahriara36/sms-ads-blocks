@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.example.smsnotificationfilter'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.example.smsnotificationfilter'
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName '1.3.0'
+    }
+
+    signingConfigs {
+        release {
+            def storePath = System.getenv('SIGNING_STORE_FILE')
+            def storePwd = System.getenv('SIGNING_STORE_PASSWORD')
+            def keyAliasVal = System.getenv('SIGNING_KEY_ALIAS')
+            def keyPwd = System.getenv('SIGNING_KEY_PASSWORD')
+            if (storePath && storePwd && keyAliasVal && keyPwd) {
+                storeFile file(storePath)
+                storePassword storePwd
+                keyAlias keyAliasVal
+                keyPassword keyPwd
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
