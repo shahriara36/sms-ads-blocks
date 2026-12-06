@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.provider.Telephony;
 import android.view.LayoutInflater;
@@ -35,6 +36,9 @@ public final class MainActivity extends Activity {
     private EditText newKeywordInput;
     private LinearLayout keywordsContainer;
     private Button smsPermissionHelpButton;
+    private Switch filterEnabledSwitch;
+    private Button toggleDefaultsButton;
+    private boolean showAllDefaults = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,7 +58,10 @@ public final class MainActivity extends Activity {
         Button appSettings = findViewById(R.id.appSettingsButton);
         Button addKeywordButton = findViewById(R.id.addKeywordButton);
         Button testButton = findViewById(R.id.testButton);
+        Button batteryHelpButton = findViewById(R.id.batteryHelpButton);
         smsPermissionHelpButton = findViewById(R.id.smsPermissionHelpButton);
+        filterEnabledSwitch = findViewById(R.id.filterEnabledSwitch);
+        toggleDefaultsButton = findViewById(R.id.toggleDefaultsButton);
 
         permissions.setOnClickListener(view -> requestNeededPermissions());
         originalSettings.setOnClickListener(view -> openDefaultSmsNotificationSettings());
@@ -62,6 +69,17 @@ public final class MainActivity extends Activity {
         addKeywordButton.setOnClickListener(view -> addNewKeyword());
         testButton.setOnClickListener(view -> runLocalTest());
         smsPermissionHelpButton.setOnClickListener(view -> openAppInfoSettings());
+        batteryHelpButton.setOnClickListener(view -> showBackgroundHelp());
+        toggleDefaultsButton.setOnClickListener(view -> {
+            showAllDefaults = !showAllDefaults;
+            renderRules();
+        });
+        filterEnabledSwitch.setChecked(SmsFilter.isFilterEnabled(this));
+        filterEnabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            SmsFilter.setFilterEnabled(this, isChecked);
+            Toast.makeText(this, isChecked ? "فیلتر روشن شد" : "فیلتر خاموش شد",
+                    Toast.LENGTH_SHORT).show();
+        });
 
         updatePermissionStatus();
         renderRules();
@@ -72,6 +90,12 @@ public final class MainActivity extends Activity {
         super.onResume();
         if (permissionStatus != null) updatePermissionStatus();
         if (keywordsContainer != null) renderRules();
+        if (filterEnabledSwitch != null) {
+            boolean filterEnabled = SmsFilter.isFilterEnabled(this);
+            if (filterEnabledSwitch.isChecked() != filterEnabled) {
+                filterEnabledSwitch.setChecked(filterEnabled);
+            }
+        }
     }
 
     private void requestNeededPermissions() {
@@ -119,9 +143,17 @@ public final class MainActivity extends Activity {
                         == PackageManager.PERMISSION_GRANTED;
         boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS)
                 == PackageManager.PERMISSION_GRANTED;
+        boolean channelEnabled = SmsNotifications.isNotificationChannelEnabled(this);
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        boolean batteryUnrestricted = powerManager != null
+                && powerManager.isIgnoringBatteryOptimizations(getPackageName());
         permissionStatus.setText("دسترسی دریافت SMS: " + (sms ? "فعال" : "غیرفعال")
                 + "\nاجازه نمایش اعلان: " + (notifications ? "فعال" : "غیرفعال")
-                + "\nدسترسی مخاطبین (نمایش نام فرستنده): " + (contacts ? "فعال" : "غیرفعال"));
+                + "\nکانال اعلان: " + (channelEnabled ? "فعال" : "غیرفعال")
+                + "\nبهینه‌سازی باتری: "
+                + (batteryUnrestricted ? "بدون محدودیت" : "محدود")
+                + "\nدسترسی مخاطبین (نمایش نام فرستنده): "
+                + (contacts ? "فعال" : "غیرفعال"));
 
         boolean showRestrictedSettingsHelp =
                 !sms && Build.VERSION.SDK_INT >= 35;
@@ -166,6 +198,37 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void showBackgroundHelp() {
+        String message = "برای اینکه پیامک‌ها در پس‌زمینه از دست نروند:\n\n"
+                + "۱. در تنظیمات باتری، اپ را روی «بدون محدودیت / Unrestricted» بگذارید.\n"
+                + "۲. در شیائومی، Autostart را برای اپ فعال کنید.\n"
+                + "۳. در هواوی، App launch را روی Manage manually بگذارید.\n"
+                + "۴. در سامسونگ، اپ را به Sleeping apps اضافه نکنید.\n\n"
+                + "بعد از تغییر، اپ را یک‌بار باز کنید.";
+        new AlertDialog.Builder(this)
+                .setTitle("دریافت پیامک در پس‌زمینه")
+                .setMessage(message)
+                .setPositiveButton("تنظیمات باتری",
+                        (dialog, which) -> openBatterySettings())
+                .setNegativeButton("بستن", null)
+                .show();
+    }
+
+    private void openBatterySettings() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception ex) {
+            try {
+                startActivity(new Intent(
+                        Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ex2) {
+                openAppInfoSettings();
+            }
+        }
+    }
+
     private void addNewKeyword() {
         String raw = newKeywordInput.getText().toString();
         if (raw.trim().isEmpty()) {
@@ -184,6 +247,9 @@ public final class MainActivity extends Activity {
 
     private void renderRules() {
         keywordsContainer.removeAllViews();
+        if (toggleDefaultsButton != null) {
+            toggleDefaultsButton.setVisibility(View.GONE);
+        }
         List<SmsFilter.FilterRule> rules = SmsFilter.getRules(this);
         if (rules.isEmpty()) {
             TextView empty = new TextView(this);
@@ -192,6 +258,17 @@ public final class MainActivity extends Activity {
             empty.setTextSize(14f);
             keywordsContainer.addView(empty);
             return;
+        }
+
+        int defaultRuleCount = 0;
+        for (SmsFilter.FilterRule rule : rules) {
+            if (rule.defaultRule) defaultRuleCount++;
+        }
+        if (toggleDefaultsButton != null && defaultRuleCount > 2) {
+            toggleDefaultsButton.setVisibility(View.VISIBLE);
+            toggleDefaultsButton.setText(showAllDefaults
+                    ? "نمایش کمتر"
+                    : "نمایش همه حالت‌های پیش‌فرض");
         }
 
         boolean hasColonDefault = false;
@@ -208,7 +285,7 @@ public final class MainActivity extends Activity {
         boolean hasHiddenDefaults = false;
 
         for (SmsFilter.FilterRule rule : rules) {
-            if (rule.defaultRule) {
+            if (rule.defaultRule && !showAllDefaults) {
                 boolean showDefault;
                 if (defaultRulesShown == 0) {
                     showDefault = true;

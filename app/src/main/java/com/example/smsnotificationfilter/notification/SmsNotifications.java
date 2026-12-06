@@ -26,7 +26,8 @@ import java.io.InputStream;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class SmsNotifications {
-    private static final String CHANNEL_ID = "allowed_sms_v1";
+    private static final String CHANNEL_ID = "allowed_sms_v2";
+    private static final String LEGACY_CHANNEL_ID = "allowed_sms_v1";
     private static final int CONTACT_PHOTO_MAX_SIZE = 256;
 
     private SmsNotifications() {}
@@ -36,9 +37,20 @@ public final class SmsNotifications {
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "پیامک‌های مجاز", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("اعلان پیامک‌هایی که شامل عبارات فعال فیلتر نیستند");
+                CHANNEL_ID, "پیامک‌ها", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("اعلان پیامک‌های دریافتی");
+        channel.setShowBadge(true);
         manager.createNotificationChannel(channel);
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_ID);
+    }
+
+    public static boolean isNotificationChannelEnabled(Context context) {
+        NotificationManager manager = (NotificationManager)
+                context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null || !manager.areNotificationsEnabled()) return false;
+        NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+        return channel == null
+                || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
     public static String resolveContactName(Context context, String phoneNumber) {
@@ -118,6 +130,11 @@ public final class SmsNotifications {
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null || !manager.areNotificationsEnabled()) return false;
         ensureChannel(context);
+        NotificationChannel channel = manager.getNotificationChannel(CHANNEL_ID);
+        if (channel != null
+                && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+            return false;
+        }
 
         String safeBody = body == null ? "" : body;
         String safeSender = (sender == null || sender.trim().isEmpty())

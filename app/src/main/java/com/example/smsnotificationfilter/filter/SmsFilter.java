@@ -21,6 +21,7 @@ public final class SmsFilter {
     private static final String PREFS_NAME = "sms_filter_prefs";
     private static final String KEY_INITIALIZED = "rules_initialized_v2";
     private static final String KEY_COLON_DEFAULTS_MIGRATED = "colon_defaults_migrated_v1";
+    private static final String KEY_FILTER_ENABLED = "filter_enabled";
     private static final String KEY_RULES = "rules_json";
     private static final String LEGACY_KEY_KEYWORDS = "keywords_json";
     private static final List<String> BASE_DEFAULT_KEYWORDS = Arrays.asList(
@@ -160,7 +161,20 @@ public final class SmsFilter {
         return removed;
     }
 
+    public static boolean isFilterEnabled(Context context) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_FILTER_ENABLED, true);
+    }
+
+    public static synchronized void setFilterEnabled(Context context, boolean enabled) {
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(KEY_FILTER_ENABLED, enabled).apply();
+    }
+
     public static boolean shouldSuppress(Context context, String messageBody) {
+        if (!isFilterEnabled(context)) return false;
         return shouldSuppress(messageBody, getRules(context));
     }
 
