@@ -14,15 +14,17 @@ import java.util.Locale;
 
 /**
  * Customizable text filter backed by SharedPreferences.
- * Supports default rules, adding/removing rules, and enabling/disabling each rule.
- * Messages are not deleted, modified, logged, or transmitted.
+ * Every rule checked during SMS filtering is transparently exposed in the app UI.
+ * Messages are never deleted, modified, logged, or transmitted.
  */
 public final class SmsFilter {
     private static final String PREFS_NAME = "sms_filter_prefs";
     private static final String KEY_INITIALIZED = "rules_initialized_v2";
     private static final String KEY_COLON_DEFAULTS_MIGRATED = "colon_defaults_migrated_v1";
+    private static final String KEY_ALL_DEFAULTS_V3 = "all_defaults_migrated_v3";
     private static final String KEY_RULES = "rules_json";
     private static final String LEGACY_KEY_KEYWORDS = "keywords_json";
+
     private static final List<String> BASE_DEFAULT_KEYWORDS = Arrays.asList(
             "لغو11", "لغو 11", "لغو۱۱", "لغو ۱۱"
     );
@@ -50,6 +52,10 @@ public final class SmsFilter {
 
     private SmsFilter() {}
 
+    public static int getDefaultRuleCount() {
+        return DEFAULT_KEYWORDS.size();
+    }
+
     public static synchronized List<FilterRule> getRules(Context context) {
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -63,6 +69,7 @@ public final class SmsFilter {
             saveRules(prefs, initial);
             prefs.edit()
                     .putBoolean(KEY_COLON_DEFAULTS_MIGRATED, true)
+                    .putBoolean(KEY_ALL_DEFAULTS_V3, true)
                     .apply();
             return initial;
         }
@@ -91,11 +98,21 @@ public final class SmsFilter {
         } catch (JSONException ignored) {
             return buildDefaultRules();
         }
+
+        boolean needsSave = false;
         if (!prefs.getBoolean(KEY_COLON_DEFAULTS_MIGRATED, false)) {
-            mergeColonDefaults(result);
+            mergeDefaults(result, COLON_DEFAULT_KEYWORDS);
+            needsSave = true;
+        }
+        if (!prefs.getBoolean(KEY_ALL_DEFAULTS_V3, false)) {
+            mergeDefaults(result, DEFAULT_KEYWORDS);
+            needsSave = true;
+        }
+        if (needsSave) {
             saveRules(prefs, result);
             prefs.edit()
                     .putBoolean(KEY_COLON_DEFAULTS_MIGRATED, true)
+                    .putBoolean(KEY_ALL_DEFAULTS_V3, true)
                     .apply();
         }
         return result;
@@ -114,7 +131,7 @@ public final class SmsFilter {
             }
         }
 
-        rules.add(new FilterRule(keyword, true, false));
+        rules.add(0, new FilterRule(keyword, true, isDefaultKeyword(keyword)));
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         saveRules(prefs, rules);
@@ -160,22 +177,62 @@ public final class SmsFilter {
         return removed;
     }
 
+    public static synchronized int restoreDefaultRules(Context context) {
+        List<FilterRule> rules = getRules(context);
+        int restoredCount = 0;
+        for (String keyword : DEFAULT_KEYWORDS) {
+            boolean found = false;
+            String normalized = keyword.toLowerCase(Locale.ROOT);
+            for (int i = 0; i < rules.size(); i++) {
+                FilterRule rule = rules.get(i);
+                if (rule.text.toLowerCase(Locale.ROOT).equals(normalized)) {
+                    found = true;
+                    if (!rule.enabled) {
+                        rules.set(i, new FilterRule(rule.text, true, true));
+                        restoredCount++;
+                    }
+                    break;
+                }
+            }
+            if (!found) {
+                rules.add(new FilterRule(keyword, true, true));
+                restoredCount++;
+            }
+        }
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        saveRules(prefs, rules);
+        prefs.edit()
+                .putBoolean(KEY_COLON_DEFAULTS_MIGRATED, true)
+                .putBoolean(KEY_ALL_DEFAULTS_V3, true)
+                .apply();
+        return restoredCount;
+    }
+
     public static boolean shouldSuppress(Context context, String messageBody) {
-        return shouldSuppress(messageBody, getRules(context));
+        return findMatchingRule(context, messageBody) != null;
     }
 
     public static boolean shouldSuppress(String messageBody, List<FilterRule> rules) {
+        return findMatchingRule(messageBody, rules) != null;
+    }
+
+    public static FilterRule findMatchingRule(Context context, String messageBody) {
+        return findMatchingRule(messageBody, getRules(context));
+    }
+
+    public static FilterRule findMatchingRule(String messageBody, List<FilterRule> rules) {
         if (messageBody == null || rules == null || rules.isEmpty()) {
-            return false;
+            return null;
         }
         String normalizedBody = messageBody.toLowerCase(Locale.ROOT);
         for (FilterRule rule : rules) {
             if (rule != null && rule.enabled && rule.text != null && !rule.text.isEmpty()
                     && normalizedBody.contains(rule.text.toLowerCase(Locale.ROOT))) {
-                return true;
+                return rule;
             }
         }
-        return false;
+        return null;
     }
 
     private static List<String> buildDefaultKeywordList() {
@@ -200,11 +257,12 @@ public final class SmsFilter {
         return defaults;
     }
 
-    private static void mergeColonDefaults(List<FilterRule> rules) {
-        for (String keyword : COLON_DEFAULT_KEYWORDS) {
+    private static void mergeDefaults(List<FilterRule> rules, List<String> keywords) {
+        for (String keyword : keywords) {
             boolean exists = false;
+            String normalized = keyword.toLowerCase(Locale.ROOT);
             for (FilterRule rule : rules) {
-                if (rule.text.equals(keyword)) {
+                if (rule.text.toLowerCase(Locale.ROOT).equals(normalized)) {
                     exists = true;
                     break;
                 }

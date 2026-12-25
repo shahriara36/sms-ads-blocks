@@ -7,37 +7,85 @@ import com.example.smsnotificationfilter.notification.SmsNotifications;
 import com.example.smsnotificationfilter.receiver.DeliveryReportTracker;
 import com.example.smsnotificationfilter.receiver.SmsDeliveryJobService;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.NotificationManager;
-import android.content.Context;
-import android.content.pm.PackageManager;
-import android.os.Build;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.provider.Telephony;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
+    private static final String STATE_TAB = "active_tab_index";
+    private static final int TAB_HOME = 0;
+    private static final int TAB_FILTER = 1;
+    private static final int TAB_TOOLS = 2;
+
+    private int activeTab = TAB_HOME;
+
+    private ScrollView mainScrollView;
+    private View tabHome;
+    private View tabFilter;
+    private View tabTools;
+
+    private View navHome;
+    private View navFilter;
+    private View navTools;
+    private ImageView navHomeIcon;
+    private ImageView navFilterIcon;
+    private ImageView navToolsIcon;
+    private TextView navHomeLabel;
+    private TextView navFilterLabel;
+    private TextView navToolsLabel;
+
+    private TextView protectionStatusPill;
     private TextView totalBlockedCount;
     private TextView todayBlockedCount;
-    private TextView setupSummaryStatus;
+    private TextView lastBlockedInfo;
+
+    private TextView homeRulesSummarySubtitle;
+    private TextView homeRulesPreviewText;
+
+    private TextView setupSummaryTitle;
+    private TextView setupSummarySubtitle;
+    private TextView setupSummaryPill;
+    private Button openSetupWizardButton;
+
     private TextView rulesCountSubtitle;
-    private TextView testResult;
-    private EditText testMessage;
     private EditText newKeywordInput;
     private LinearLayout keywordsContainer;
+
     private Switch deliveryReportSwitch;
-    private boolean updatingDeliverySwitch;
+    private TextView deliveryDiagnosticsText;
+    private Button enableNotificationAccessButton;
+    private Switch wakeScreenSwitch;
+    private Switch vibrationSwitch;
+    private EditText testMessage;
+    private TextView testResult;
+
+    private boolean updatingSwitches;
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener statsListener =
+            (prefs, key) -> runOnUiThread(this::updateBlockedStats);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,32 +93,110 @@ public final class MainActivity extends Activity {
         SmsNotifications.ensureChannel(this);
 
         if (!SetupActivity.isSetupCompleted(this)) {
-            startActivity(SetupActivity.createIntent(this, 0));
+            startActivity(SetupActivity.createIntent(this, SetupActivity.findBestStartStep(this)));
+            finish();
+            return;
+        }
+
+        if (savedInstanceState != null) {
+            activeTab = savedInstanceState.getInt(STATE_TAB, TAB_HOME);
         }
 
         setContentView(R.layout.activity_main);
+        bindViews();
+        wireActions();
+        selectTab(activeTab, false);
+        refreshAll();
+    }
 
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, activeTab);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        BlockedStats.registerListener(this, statsListener);
+    }
+
+    @Override
+    protected void onStop() {
+        BlockedStats.unregisterListener(this, statsListener);
+        super.onStop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshAll();
+    }
+
+    private void bindViews() {
+        mainScrollView = findViewById(R.id.mainScrollView);
+        tabHome = findViewById(R.id.tabHome);
+        tabFilter = findViewById(R.id.tabFilter);
+        tabTools = findViewById(R.id.tabTools);
+
+        navHome = findViewById(R.id.navHome);
+        navFilter = findViewById(R.id.navFilter);
+        navTools = findViewById(R.id.navTools);
+        navHomeIcon = findViewById(R.id.navHomeIcon);
+        navFilterIcon = findViewById(R.id.navFilterIcon);
+        navToolsIcon = findViewById(R.id.navToolsIcon);
+        navHomeLabel = findViewById(R.id.navHomeLabel);
+        navFilterLabel = findViewById(R.id.navFilterLabel);
+        navToolsLabel = findViewById(R.id.navToolsLabel);
+
+        protectionStatusPill = findViewById(R.id.protectionStatusPill);
         totalBlockedCount = findViewById(R.id.totalBlockedCount);
         todayBlockedCount = findViewById(R.id.todayBlockedCount);
-        setupSummaryStatus = findViewById(R.id.setupSummaryStatus);
+        lastBlockedInfo = findViewById(R.id.lastBlockedInfo);
+
+        homeRulesSummarySubtitle = findViewById(R.id.homeRulesSummarySubtitle);
+        homeRulesPreviewText = findViewById(R.id.homeRulesPreviewText);
+
+        setupSummaryTitle = findViewById(R.id.setupSummaryTitle);
+        setupSummarySubtitle = findViewById(R.id.setupSummarySubtitle);
+        setupSummaryPill = findViewById(R.id.setupSummaryPill);
+        openSetupWizardButton = findViewById(R.id.openSetupWizardButton);
+
         rulesCountSubtitle = findViewById(R.id.rulesCountSubtitle);
-        testResult = findViewById(R.id.testResult);
-        testMessage = findViewById(R.id.testMessage);
         newKeywordInput = findViewById(R.id.newKeywordInput);
         keywordsContainer = findViewById(R.id.keywordsContainer);
+
         deliveryReportSwitch = findViewById(R.id.deliveryReportSwitch);
+        deliveryDiagnosticsText = findViewById(R.id.deliveryDiagnosticsText);
+        enableNotificationAccessButton = findViewById(R.id.enableNotificationAccessButton);
+        wakeScreenSwitch = findViewById(R.id.wakeScreenSwitch);
+        vibrationSwitch = findViewById(R.id.vibrationSwitch);
+        testMessage = findViewById(R.id.testMessage);
+        testResult = findViewById(R.id.testResult);
+    }
+
+    private void wireActions() {
+        navHome.setOnClickListener(v -> selectTab(TAB_HOME, true));
+        navFilter.setOnClickListener(v -> selectTab(TAB_FILTER, true));
+        navTools.setOnClickListener(v -> selectTab(TAB_TOOLS, true));
 
         Button resetStatsButton = findViewById(R.id.resetStatsButton);
-        Button openSetupWizardButton = findViewById(R.id.openSetupWizardButton);
+        Button goToFiltersButton = findViewById(R.id.goToFiltersButton);
         Button addKeywordButton = findViewById(R.id.addKeywordButton);
+        Button restoreDefaultsButton = findViewById(R.id.restoreDefaultsButton);
         Button testButton = findViewById(R.id.testButton);
         Button testDeliveryButton = findViewById(R.id.testDeliveryButton);
+        Button testVibrationButton = findViewById(R.id.testVibrationButton);
 
         resetStatsButton.setOnClickListener(v -> confirmResetStats());
+        goToFiltersButton.setOnClickListener(v -> selectTab(TAB_FILTER, true));
         openSetupWizardButton.setOnClickListener(v -> openSetupAtBestStep());
         addKeywordButton.setOnClickListener(v -> addNewKeyword());
+        restoreDefaultsButton.setOnClickListener(v -> restoreDefaultKeywords());
+        enableNotificationAccessButton.setOnClickListener(v -> openNotificationAccessSettings());
         testButton.setOnClickListener(v -> runLocalTest());
         testDeliveryButton.setOnClickListener(v -> runDeliveryReportTest());
+        testVibrationButton.setOnClickListener(v -> runVibrationTest());
 
         newKeywordInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -80,44 +206,99 @@ public final class MainActivity extends Activity {
             return false;
         });
 
-        deliveryReportSwitch.setChecked(DeliveryReportTracker.isEnabled(this));
         deliveryReportSwitch.setOnCheckedChangeListener((btn, isChecked) -> {
-            if (updatingDeliverySwitch) return;
-            if (isChecked && checkSelfPermission(Manifest.permission.READ_SMS)
-                    != PackageManager.PERMISSION_GRANTED) {
+            if (updatingSwitches) return;
+            if (isChecked && !SetupState.hasSms(this)) {
                 Toast.makeText(this,
-                        "برای گزارش تحویل، ابتدا مجوز SMS را در مرحله ۱ فعال کنید",
+                        "برای گزارش تحویل، ابتدا دسترسی پیامک را فعال کنید",
                         Toast.LENGTH_LONG).show();
-                startActivity(SetupActivity.createIntent(this, 0));
+                openSetupAtBestStep();
             }
             DeliveryReportTracker.setEnabled(this, isChecked);
+            updateToolsSection();
         });
 
-        refreshAll();
+        wakeScreenSwitch.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (updatingSwitches) return;
+            SmsNotifications.setWakeScreenEnabled(this, isChecked);
+            if (isChecked && SetupState.screenWakeStepNeeded()
+                    && !SetupState.screenWakeReady(this)) {
+                Toast.makeText(this,
+                        "در اندروید ۱۴+ اجازه روشن کردن صفحه قفل را در مراحل دسترسی فعال کنید",
+                        Toast.LENGTH_LONG).show();
+                openSetupAtBestStep();
+            }
+        });
+
+        vibrationSwitch.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (updatingSwitches) return;
+            SmsNotifications.setVibrationEnabled(this, isChecked);
+            if (isChecked) {
+                SmsNotifications.vibrateTest(this);
+                Toast.makeText(this, "ویبره اعلان‌ها فعال شد ✓", Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "ویبره اعلان‌ها خاموش شد", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        refreshAll();
+    private void selectTab(int tabIndex, boolean scrollToTop) {
+        activeTab = tabIndex;
+        tabHome.setVisibility(tabIndex == TAB_HOME ? View.VISIBLE : View.GONE);
+        tabFilter.setVisibility(tabIndex == TAB_FILTER ? View.VISIBLE : View.GONE);
+        tabTools.setVisibility(tabIndex == TAB_TOOLS ? View.VISIBLE : View.GONE);
+
+        styleNavItem(navHome, navHomeIcon, navHomeLabel, tabIndex == TAB_HOME);
+        styleNavItem(navFilter, navFilterIcon, navFilterLabel, tabIndex == TAB_FILTER);
+        styleNavItem(navTools, navToolsIcon, navToolsLabel, tabIndex == TAB_TOOLS);
+
+        if (scrollToTop && mainScrollView != null) {
+            mainScrollView.scrollTo(0, 0);
+        }
+    }
+
+    private void styleNavItem(View container, ImageView icon, TextView label, boolean selected) {
+        if (selected) {
+            container.setBackgroundResource(R.drawable.bg_nav_pill_active);
+            icon.setImageTintList(ColorStateList.valueOf(getColor(R.color.primary)));
+            label.setTextColor(getColor(R.color.primary_dark));
+            label.setTypeface(null, Typeface.BOLD);
+        } else {
+            container.setBackground(null);
+            icon.setImageTintList(ColorStateList.valueOf(getColor(R.color.text_muted)));
+            label.setTextColor(getColor(R.color.text_muted));
+            label.setTypeface(null, Typeface.NORMAL);
+        }
     }
 
     private void refreshAll() {
+        DeliveryReportTracker.startMonitoring(this);
+        SmsDeliveryJobService.ensureScheduled(this);
         updateBlockedStats();
         updateSetupSummary();
         renderRules();
-        SmsDeliveryJobService.ensureScheduled(this);
-        if (deliveryReportSwitch != null) {
-            updatingDeliverySwitch = true;
-            deliveryReportSwitch.setChecked(DeliveryReportTracker.isEnabled(this));
-            updatingDeliverySwitch = false;
-        }
+        updateToolsSection();
     }
 
     private void updateBlockedStats() {
         BlockedStats.Snapshot snapshot = BlockedStats.getSnapshot(this);
         totalBlockedCount.setText(toPersianDigits(String.valueOf(snapshot.totalBlocked)));
         todayBlockedCount.setText(toPersianDigits(String.valueOf(snapshot.todayBlocked)));
+
+        if (snapshot.lastBlockedTimeMs > 0L) {
+            String timeText = formatTimestamp(snapshot.lastBlockedTimeMs);
+            if (!snapshot.lastBlockedRule.isEmpty()) {
+                lastBlockedInfo.setText("آخرین مسدودسازی: " + timeText
+                        + " • با عبارت «" + snapshot.lastBlockedRule + "»");
+            } else {
+                lastBlockedInfo.setText("آخرین مسدودسازی: " + timeText);
+            }
+        } else if (snapshot.totalBlocked > 0L) {
+            lastBlockedInfo.setText("تعداد کل پیامک‌های تبلیغاتی مسدودشده در بالا ثبت شده است.");
+        } else {
+            lastBlockedInfo.setText(
+                    "هنوز پیامک تبلیغاتی مسدود نشده است — پس از دریافت پیامک، آمار اینجا به‌صورت زنده به‌روزرسانی می‌شود.");
+        }
     }
 
     private void confirmResetStats() {
@@ -127,62 +308,40 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("بله، صفر کن", (d, w) -> {
                     BlockedStats.reset(this);
                     updateBlockedStats();
-                    Toast.makeText(this, "آمار صفر شد", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "آمار مسدودسازی صفر شد", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("انصراف", null)
                 .show();
     }
 
     private void updateSetupSummary() {
-        boolean sms = checkSelfPermission(Manifest.permission.RECEIVE_SMS)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean readSms = checkSelfPermission(Manifest.permission.READ_SMS)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean notifPerm = Build.VERSION.SDK_INT < 33 ||
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        == PackageManager.PERMISSION_GRANTED;
-        NotificationManager manager = (NotificationManager)
-                getSystemService(Context.NOTIFICATION_SERVICE);
-        boolean notifActive = notifPerm && manager != null && manager.areNotificationsEnabled();
-        boolean headsUp = notifActive && SmsNotifications.isHeadsUpEnabled(this);
+        boolean coreReady = SetupState.hasSms(this) && SetupState.notificationsEnabled(this);
+        int missing = SetupActivity.countMissingSteps(this);
 
-        boolean allCoreReady = sms && readSms && notifActive;
+        protectionStatusPill.setText(coreReady ? "فیلتر فعال" : "نیاز به تنظیم");
+        protectionStatusPill.setBackgroundResource(
+                coreReady ? R.drawable.bg_status_pill_live : R.drawable.bg_status_pill_warn);
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("دریافت SMS و گزارش تحویل: ").append(sms && readSms ? "فعال ✓" : "غیرفعال");
-        sb.append("\nاعلان، پاپ‌آپ و ویبره: ").append(headsUp ? "فعال ✓" : (notifActive ? "اعلان فعال (پاپ‌آپ را بررسی کنید)" : "غیرفعال"));
-        sb.append("\nمخاطبین (نام و عکس فرستنده): ").append(contacts ? "فعال ✓" : "غیرفعال");
-
-        if (!sms && Build.VERSION.SDK_INT >= 33) {
-            sb.append("\n\nنکته اندروید ۱۳+: برای فعال شدن SMS، وارد راهنمای مرحله‌ای شوید و Allow restricted settings را فعال کنید.");
-        }
-
-        setupSummaryStatus.setText(sb.toString());
-        if (allCoreReady) {
-            setupSummaryStatus.setBackgroundResource(R.drawable.bg_success);
-            setupSummaryStatus.setTextColor(getColor(R.color.success_text));
+        if (missing == 0) {
+            setupSummaryTitle.setText("همه دسترسی‌ها آماده است");
+            setupSummarySubtitle.setText("فیلتر پیامک، پاپ‌آپ، ویبره و گزارش تحویل فعال هستند");
+            setupSummaryPill.setText("تکمیل ✓");
+            setupSummaryPill.setBackgroundResource(R.drawable.bg_pill_success);
+            setupSummaryPill.setTextColor(getColor(R.color.success_text));
+            openSetupWizardButton.setText("مرور مرحله‌به‌مرحله دسترسی‌ها");
         } else {
-            setupSummaryStatus.setBackgroundResource(R.drawable.bg_warning);
-            setupSummaryStatus.setTextColor(getColor(R.color.warning_text));
+            setupSummaryTitle.setText("تکمیل دسترسی‌های برنامه");
+            setupSummarySubtitle.setText(toPersianDigits(
+                    missing + " مرحله برای عملکرد کامل باقی مانده است"));
+            setupSummaryPill.setText(toPersianDigits(missing + " مورد باقی‌مانده"));
+            setupSummaryPill.setBackgroundResource(R.drawable.bg_pill_pending);
+            setupSummaryPill.setTextColor(getColor(R.color.warning_text));
+            openSetupWizardButton.setText("ادامه مرحله‌به‌مرحله دسترسی‌ها");
         }
     }
 
     private void openSetupAtBestStep() {
-        boolean sms = checkSelfPermission(Manifest.permission.RECEIVE_SMS)
-                == PackageManager.PERMISSION_GRANTED
-                && checkSelfPermission(Manifest.permission.READ_SMS)
-                == PackageManager.PERMISSION_GRANTED;
-        boolean notifPerm = Build.VERSION.SDK_INT < 33 ||
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        == PackageManager.PERMISSION_GRANTED;
-
-        int startStep = 0;
-        if (sms && !notifPerm) {
-            startStep = 1;
-        }
-        startActivity(SetupActivity.createIntent(this, startStep));
+        startActivity(SetupActivity.createIntent(this, SetupActivity.findBestStartStep(this)));
     }
 
     private void addNewKeyword() {
@@ -195,27 +354,34 @@ public final class MainActivity extends Activity {
         if (added) {
             newKeywordInput.setText("");
             renderRules();
-            Toast.makeText(this, "عبارت به لیست فیلتر اضافه شد", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "عبارت به لیست مسدودسازی اضافه شد", Toast.LENGTH_SHORT).show();
         } else {
             Toast.makeText(this, "این عبارت از قبل در لیست وجود دارد", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void restoreDefaultKeywords() {
+        int restored = SmsFilter.restoreDefaultRules(this);
+        renderRules();
+        if (restored > 0) {
+            Toast.makeText(this,
+                    toPersianDigits(restored + " عبارت پیش‌فرض بازیابی و فعال شد"),
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "همه عبارات پیش‌فرض از قبل فعال هستند ✓",
+                    Toast.LENGTH_SHORT).show();
         }
     }
 
     private void renderRules() {
         keywordsContainer.removeAllViews();
         List<SmsFilter.FilterRule> rules = SmsFilter.getRules(this);
-
-        int enabledCount = 0;
-        for (SmsFilter.FilterRule r : rules) {
-            if (r.enabled) enabledCount++;
-        }
-        rulesCountSubtitle.setText(
-                toPersianDigits(enabledCount + " عبارت فعال از " + rules.size() + " مورد"));
+        updateRuleSummaries(rules);
 
         if (rules.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("هیچ عبارتی برای فیلتر ثبت نشده است.");
-            empty.setTextColor(0xFF677387);
+            empty.setText("هیچ عبارتی برای مسدودسازی ثبت نشده است. از دکمه «بازیابی پیش‌فرض‌ها» یا کادر بالا استفاده کنید.");
+            empty.setTextColor(getColor(R.color.text_muted));
             empty.setTextSize(14f);
             keywordsContainer.addView(empty);
             return;
@@ -226,16 +392,27 @@ public final class MainActivity extends Activity {
             View row = inflater.inflate(R.layout.item_filter_keyword, keywordsContainer, false);
             Switch keywordSwitch = row.findViewById(R.id.keywordSwitch);
             TextView keywordText = row.findViewById(R.id.keywordText);
+            TextView keywordTypeBadge = row.findViewById(R.id.keywordTypeBadge);
             Button deleteButton = row.findViewById(R.id.deleteKeywordButton);
 
             keywordText.setText(rule.text);
             applyRuleVisualState(keywordText, rule.enabled);
 
+            if (rule.defaultRule) {
+                keywordTypeBadge.setText("پیش‌فرض");
+                keywordTypeBadge.setBackgroundResource(R.drawable.bg_badge_default);
+                keywordTypeBadge.setTextColor(getColor(R.color.primary_dark));
+            } else {
+                keywordTypeBadge.setText("دلخواه");
+                keywordTypeBadge.setBackgroundResource(R.drawable.bg_badge_custom);
+                keywordTypeBadge.setTextColor(getColor(R.color.text_secondary));
+            }
+
             keywordSwitch.setChecked(rule.enabled);
             keywordSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 SmsFilter.setRuleEnabled(this, rule.text, isChecked);
                 applyRuleVisualState(keywordText, isChecked);
-                updateRuleCountLabel();
+                updateRuleSummaries(SmsFilter.getRules(this));
             });
 
             deleteButton.setOnClickListener(view -> {
@@ -247,41 +424,173 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void updateRuleCountLabel() {
-        List<SmsFilter.FilterRule> rules = SmsFilter.getRules(this);
+    private void updateRuleSummaries(List<SmsFilter.FilterRule> rules) {
         int enabledCount = 0;
-        for (SmsFilter.FilterRule r : rules) {
-            if (r.enabled) enabledCount++;
+        int defaultCount = 0;
+        int customCount = 0;
+        List<String> activeTexts = new ArrayList<>();
+
+        for (SmsFilter.FilterRule rule : rules) {
+            if (rule.defaultRule) {
+                defaultCount++;
+            } else {
+                customCount++;
+            }
+            if (rule.enabled) {
+                enabledCount++;
+                activeTexts.add(rule.text);
+            }
         }
-        rulesCountSubtitle.setText(
-                toPersianDigits(enabledCount + " عبارت فعال از " + rules.size() + " مورد"));
+
+        String summary = toPersianDigits(enabledCount + " عبارت فعال از " + rules.size()
+                + " مورد (" + defaultCount + " پیش‌فرض • " + customCount + " دلخواه)");
+        rulesCountSubtitle.setText(summary);
+        homeRulesSummarySubtitle.setText(summary);
+
+        if (activeTexts.isEmpty()) {
+            homeRulesPreviewText.setText(
+                    "هیچ عبارتی فعال نیست. برای مسدودسازی پیامک‌های تبلیغاتی، وارد بخش «موارد مسدودسازی» شوید.");
+        } else {
+            StringBuilder preview = new StringBuilder("موارد فعال مسدودسازی: ");
+            for (int i = 0; i < activeTexts.size(); i++) {
+                if (i > 0) preview.append("  •  ");
+                preview.append(activeTexts.get(i));
+            }
+            homeRulesPreviewText.setText(preview.toString());
+        }
     }
 
     private void applyRuleVisualState(TextView keywordText, boolean enabled) {
-        keywordText.setTextColor(enabled ? 0xFF172033 : 0xFF94A3B8);
+        keywordText.setTextColor(getColor(enabled ? R.color.text_primary : R.color.text_muted));
         keywordText.setAlpha(enabled ? 1.0f : 0.65f);
+    }
+
+    private void updateToolsSection() {
+        updatingSwitches = true;
+        deliveryReportSwitch.setChecked(DeliveryReportTracker.isEnabled(this));
+        wakeScreenSwitch.setChecked(SmsNotifications.isWakeScreenEnabled(this));
+        vibrationSwitch.setChecked(SmsNotifications.isVibrationEnabled(this));
+        updatingSwitches = false;
+
+        DeliveryReportTracker.Diagnostics diag = DeliveryReportTracker.getDiagnostics(this);
+        boolean hasNotifAccess = SetupState.hasNotificationAccess(this);
+        enableNotificationAccessButton.setVisibility(
+                diag.enabled && !hasNotifAccess ? View.VISIBLE : View.GONE);
+
+        if (!diag.enabled) {
+            deliveryDiagnosticsText.setText("وضعیت: غیرفعال");
+        } else if (!diag.hasReadSms && !hasNotifAccess) {
+            deliveryDiagnosticsText.setText("وضعیت: نیازمند دسترسی پیامک یا دسترسی اعلان‌ها");
+        } else {
+            StringBuilder sb = new StringBuilder();
+            if (diag.notificationListenerActive || hasNotifAccess) {
+                sb.append("پل گزارش تحویل پیامک‌رسان: فعال ✓");
+            } else {
+                sb.append("پیشنهاد: برای گزارش تحویل دقیق در Google Messages و سامسونگ، دسترسی اعلان‌ها را فعال کنید");
+            }
+            if (diag.foregroundServiceActive) {
+                sb.append("\nرصد زنده دیتابیس SMS: فعال ✓");
+            }
+            if (diag.lastReportTimeMs > 0L) {
+                String statusLabel = diag.lastReportDelivered ? "تحویل موفق" : "عدم تحویل";
+                String recipient = diag.lastReportRecipient.isEmpty()
+                        ? "مخاطب" : diag.lastReportRecipient;
+                sb.append("\nآخرین گزارش: ").append(statusLabel)
+                        .append(" (").append(recipient).append(" - ")
+                        .append(formatTimestamp(diag.lastReportTimeMs)).append(")");
+            } else if (diag.hasOutgoingSms) {
+                sb.append("\nآخرین پیامک ارسالی: ").append(describeSmsStatus(diag.latestOutgoingStatus));
+            }
+            deliveryDiagnosticsText.setText(sb.toString());
+        }
+    }
+
+    private void openNotificationAccessSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            Toast.makeText(this,
+                    "گزینه «SMS Notification Filter» را فعال کنید (اعلان گزارش تحویل پیامک‌رسان را روشن نگه دارید)",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception ex) {
+            Toast.makeText(this, "صفحه دسترسی اعلان‌ها در دسترس نیست", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void runVibrationTest() {
+        testResult.setVisibility(View.VISIBLE);
+        boolean ok = SmsNotifications.vibrateTest(this);
+        if (ok) {
+            testResult.setBackgroundResource(R.drawable.bg_success);
+            testResult.setTextColor(getColor(R.color.success_text));
+            testResult.setText("فرمان ویبره با قدرت کامل ارسال شد ✓");
+        } else {
+            testResult.setBackgroundResource(R.drawable.bg_warning);
+            testResult.setTextColor(getColor(R.color.warning_text));
+            testResult.setText("ویبره اجرا نشد (حالت مزاحم نشوید / Do Not Disturb یا تنظیمات لرزش گوشی را بررسی کنید).");
+        }
+    }
+
+    private static String describeSmsStatus(int status) {
+        if (status == Telephony.Sms.STATUS_COMPLETE) return "تحویل داده شده";
+        if (status >= Telephony.Sms.STATUS_FAILED) return "عدم تحویل";
+        if (status == Telephony.Sms.STATUS_PENDING) return "در انتظار تحویل";
+        return "بدون گزارش تحویل";
     }
 
     private void runLocalTest() {
         String body = testMessage.getText().toString();
+        testResult.setVisibility(View.VISIBLE);
         if (body.trim().isEmpty()) {
+            testResult.setBackgroundResource(R.drawable.bg_status);
+            testResult.setTextColor(getColor(R.color.text_secondary));
             testResult.setText("ابتدا یک متن نمونه وارد کنید.");
             return;
         }
-        if (SmsFilter.shouldSuppress(this, body)) {
-            testResult.setText("مسدود شد: هیچ اعلانی برای این متن ساخته نشد.");
+        SmsFilter.FilterRule matched = SmsFilter.findMatchingRule(this, body);
+        if (matched != null) {
+            testResult.setBackgroundResource(R.drawable.bg_warning);
+            testResult.setTextColor(getColor(R.color.warning_text));
+            testResult.setText("مسدود شد ✓ (تطابق با عبارت «" + matched.text
+                    + "»): هیچ اعلانی برای این متن ساخته نشد.");
             return;
         }
         boolean sent = SmsNotifications.show(this, "آزمایش", body);
-        testResult.setText(sent ? "مجاز: اعلان آزمایشی با پاپ‌آپ و ویبره نمایش داده شد."
-                : "مجاز، ولی اعلان ساخته نشد. در راهنمای مرحله‌ای مجوز اعلان را فعال کنید.");
+        if (sent) {
+            testResult.setBackgroundResource(R.drawable.bg_success);
+            testResult.setTextColor(getColor(R.color.success_text));
+            testResult.setText("مجاز: هیچ عبارتی مطابقت نداشت و اعلان آزمایشی با پاپ‌آپ و ویبره نمایش داده شد.");
+        } else {
+            testResult.setBackgroundResource(R.drawable.bg_warning);
+            testResult.setTextColor(getColor(R.color.warning_text));
+            testResult.setText("مجاز، ولی اعلان ساخته نشد. در مراحل دسترسی مجوز اعلان را فعال کنید.");
+        }
     }
 
     private void runDeliveryReportTest() {
+        testResult.setVisibility(View.VISIBLE);
         boolean sent = SmsNotifications.showDeliveryReport(
                 this, "مخاطب آزمایشی", "سلام، این یک پیام نمونه است", true);
-        testResult.setText(sent ? "اعلان آزمایشی گزارش تحویل نمایش داده شد ✓"
-                : "اعلان ساخته نشد. مجوز اعلان برنامه را فعال کنید.");
+        if (sent) {
+            testResult.setBackgroundResource(R.drawable.bg_success);
+            testResult.setTextColor(getColor(R.color.success_text));
+            testResult.setText("اعلان آزمایشی گزارش تحویل با ویبره نمایش داده شد ✓");
+        } else {
+            testResult.setBackgroundResource(R.drawable.bg_warning);
+            testResult.setTextColor(getColor(R.color.warning_text));
+            testResult.setText("اعلان ساخته نشد. مجوز اعلان برنامه را فعال کنید.");
+        }
+    }
+
+    private static String formatTimestamp(long timeMs) {
+        Date now = new Date();
+        Date target = new Date(timeMs);
+        SimpleDateFormat dayKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.US);
+        if (dayKey.format(now).equals(dayKey.format(target))) {
+            return "امروز ساعت " + toPersianDigits(timeFmt.format(target));
+        }
+        SimpleDateFormat fullFmt = new SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.US);
+        return toPersianDigits(fullFmt.format(target));
     }
 
     private static String toPersianDigits(String input) {
