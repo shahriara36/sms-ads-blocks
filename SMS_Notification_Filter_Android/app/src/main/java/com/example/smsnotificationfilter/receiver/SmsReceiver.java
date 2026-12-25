@@ -22,7 +22,7 @@ public final class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
-        SmsDeliveryJobService.ensureScheduled(context);
+        DeliveryReportTracker.startMonitoring(context);
 
         SmsMessage[] segments = Telephony.Sms.Intents.getMessagesFromIntent(intent);
         if (segments == null || segments.length == 0) {
@@ -47,8 +47,9 @@ public final class SmsReceiver extends BroadcastReceiver {
 
         if (!hasText) return;
         String body = combinedText.toString();
-        if (SmsFilter.shouldSuppress(context, body)) {
-            BlockedStats.recordBlocked(context);
+        SmsFilter.FilterRule matchedRule = SmsFilter.findMatchingRule(context, body);
+        if (matchedRule != null) {
+            BlockedStats.recordBlocked(context, matchedRule.text);
             return;
         }
 

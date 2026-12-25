@@ -8,7 +8,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Tracks local counts of suppressed promotional SMS messages.
+ * Tracks local counts and last blocked timestamp/rule of suppressed promotional SMS.
  * No message content or sender details are stored.
  */
 public final class BlockedStats {
@@ -16,20 +16,31 @@ public final class BlockedStats {
     private static final String KEY_TOTAL = "total_blocked";
     private static final String KEY_TODAY_COUNT = "today_blocked";
     private static final String KEY_TODAY_DATE = "today_date";
+    private static final String KEY_LAST_TIME = "last_blocked_time";
+    private static final String KEY_LAST_RULE = "last_blocked_rule";
 
     public static final class Snapshot {
         public final long totalBlocked;
         public final int todayBlocked;
+        public final long lastBlockedTimeMs;
+        public final String lastBlockedRule;
 
-        public Snapshot(long totalBlocked, int todayBlocked) {
+        public Snapshot(long totalBlocked, int todayBlocked,
+                        long lastBlockedTimeMs, String lastBlockedRule) {
             this.totalBlocked = totalBlocked;
             this.todayBlocked = todayBlocked;
+            this.lastBlockedTimeMs = lastBlockedTimeMs;
+            this.lastBlockedRule = lastBlockedRule == null ? "" : lastBlockedRule;
         }
     }
 
     private BlockedStats() {}
 
-    public static synchronized void recordBlocked(Context context) {
+    public static void recordBlocked(Context context) {
+        recordBlocked(context, "");
+    }
+
+    public static synchronized void recordBlocked(Context context, String matchedRule) {
         SharedPreferences prefs = prefs(context);
         String today = currentDateKey();
         long total = prefs.getLong(KEY_TOTAL, 0L) + 1L;
@@ -42,6 +53,8 @@ public final class BlockedStats {
                 .putLong(KEY_TOTAL, total)
                 .putInt(KEY_TODAY_COUNT, todayCount)
                 .putString(KEY_TODAY_DATE, today)
+                .putLong(KEY_LAST_TIME, System.currentTimeMillis())
+                .putString(KEY_LAST_RULE, matchedRule == null ? "" : matchedRule)
                 .apply();
     }
 
@@ -51,7 +64,9 @@ public final class BlockedStats {
         String today = currentDateKey();
         String storedDate = prefs.getString(KEY_TODAY_DATE, "");
         int todayCount = today.equals(storedDate) ? prefs.getInt(KEY_TODAY_COUNT, 0) : 0;
-        return new Snapshot(total, todayCount);
+        long lastTime = prefs.getLong(KEY_LAST_TIME, 0L);
+        String lastRule = prefs.getString(KEY_LAST_RULE, "");
+        return new Snapshot(total, todayCount, lastTime, lastRule);
     }
 
     public static synchronized void reset(Context context) {
@@ -59,7 +74,21 @@ public final class BlockedStats {
                 .putLong(KEY_TOTAL, 0L)
                 .putInt(KEY_TODAY_COUNT, 0)
                 .putString(KEY_TODAY_DATE, currentDateKey())
+                .putLong(KEY_LAST_TIME, 0L)
+                .putString(KEY_LAST_RULE, "")
                 .apply();
+    }
+
+    public static void registerListener(
+            Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        if (listener == null) return;
+        prefs(context).registerOnSharedPreferenceChangeListener(listener);
+    }
+
+    public static void unregisterListener(
+            Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        if (listener == null) return;
+        prefs(context).unregisterOnSharedPreferenceChangeListener(listener);
     }
 
     private static SharedPreferences prefs(Context context) {
