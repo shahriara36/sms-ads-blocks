@@ -1,33 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App icon -->
-    <color name="ic_launcher_background">#171923</color>
+    <color name="ic_launcher_background">#0F172A</color>
 
-    <!-- Brand palette -->
-    <color name="primary">#4F46E5</color>
-    <color name="primary_dark">#4338CA</color>
-    <color name="primary_soft">#EEF2FF</color>
-    <color name="primary_border">#C7D2FE</color>
-    <color name="accent">#7C3AED</color>
+    <!-- Brand palette: Deep Emerald Teal & Midnight Slate -->
+    <color name="primary">#0F766E</color>
+    <color name="primary_dark">#115E59</color>
+    <color name="primary_soft">#CCFBF1</color>
+    <color name="primary_soft_light">#F0FDFA</color>
+    <color name="primary_border">#99F6E4</color>
+    <color name="accent">#0EA5A4</color>
 
-    <!-- Header -->
-    <color name="header_start">#4338CA</color>
-    <color name="header_end">#7C3AED</color>
+    <!-- Header gradient: Midnight Slate to Deep Teal -->
+    <color name="header_start">#0F172A</color>
+    <color name="header_mid">#134E4A</color>
+    <color name="header_end">#0F766E</color>
 
     <!-- Surfaces -->
-    <color name="screen_bg">#F5F7FB</color>
-    <color name="screen_bg_end">#EEF2F9</color>
+    <color name="screen_bg">#F3F7F6</color>
+    <color name="screen_bg_end">#EBF2F0</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_muted">#F8FAFD</color>
+    <color name="surface_muted">#F8FAFC</color>
 
     <!-- Text -->
-    <color name="text_primary">#111827</color>
-    <color name="text_secondary">#4B5563</color>
-    <color name="text_muted">#6B7280</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#334155</color>
+    <color name="text_muted">#64748B</color>
 
     <!-- Lines -->
-    <color name="border">#E5E7EB</color>
-    <color name="border_strong">#D9E0EC</color>
+    <color name="border">#E2E8F0</color>
+    <color name="border_strong">#CBD5E1</color>
 
     <!-- Feedback -->
     <color name="success_bg">#ECFDF5</color>
@@ -38,11 +40,14 @@
     <color name="warning_text">#B45309</color>
     <color name="danger_bg">#FEF2F2</color>
     <color name="danger_border">#FECACA</color>
-    <color name="danger_text">#B91C1C</color>
+    <color name="danger_text">#DC2626</color>
+    <color name="stat_amber_bg">#FFF7ED</color>
+    <color name="stat_amber_border">#FED7AA</color>
+    <color name="stat_amber_text">#C2410C</color>
 
     <!-- Translucent overlays -->
     <color name="white">#FFFFFF</color>
     <color name="white_15">#26FFFFFF</color>
     <color name="white_10">#1AFFFFFF</color>
-    <color name="white_70">#B3FFFFFF</color>
+    <color name="white_70">#CCFFFFFF</color>
 </resources>
